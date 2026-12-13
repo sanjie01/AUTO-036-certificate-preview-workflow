@@ -53,6 +53,8 @@ def test_future_completion_date_rejected(validator: RequestValidator) -> None:
     "mutate, expected",
     [
         (lambda p: p.update(event_id="  "), "event_id: must be a non-empty string"),
+        (lambda p: p.update(event_id="../../evil"),
+         "event_id: use only letters, digits, '.', '_' or '-' (max 64 characters)"),
         (lambda p: p.pop("submitted_at"), "submitted_at: is required"),
         (lambda p: p.update(submitted_at="yesterday"), "submitted_at: must be an ISO 8601 timestamp"),
         (lambda p: p.update(attendance_pct=-1), "attendance_pct: must be between 0 and 100 (got -1)"),

@@ -41,25 +41,62 @@ class RetrySettings:
 
 @dataclass(frozen=True)
 class Paths:
-    """Where the workflow reads templates and writes its runtime files."""
+    """Where the workflow reads templates and writes its runtime files.
+
+    Runtime folders hang off `base`, so tests can point `base` at a temp folder.
+    """
 
     base: Path = BASE_DIR
-    templates: Path = field(default=BASE_DIR / "templates")
-    logs: Path = field(default=BASE_DIR / "logs")
-    previews: Path = field(default=BASE_DIR / "output" / "previews")
-    outbox: Path = field(default=BASE_DIR / "output" / "outbox")
-    data: Path = field(default=BASE_DIR / "data")
-    dead_letter: Path = field(default=BASE_DIR / "data" / "dead_letter")
+    templates: Path = BASE_DIR / "templates"
 
     @property
-    def state_file(self) -> Path:
-        """JSON file that remembers every event_id we have processed."""
-        return self.data / "state.json"
+    def template_file(self) -> Path:
+        """The HTML certificate template."""
+        return self.templates / "certificate_template.html"
 
     @property
     def log_file(self) -> Path:
         """JSON Lines log file."""
-        return self.logs / "workflow.log"
+        return self.base / "logs" / "workflow.log"
+
+    @property
+    def previews(self) -> Path:
+        """Folder for watermarked certificate previews."""
+        return self.base / "output" / "previews"
+
+    @property
+    def outbox(self) -> Path:
+        """Folder the mock delivery connector 'sends' to."""
+        return self.base / "output" / "outbox"
+
+    @property
+    def state_file(self) -> Path:
+        """JSON file that remembers every event_id we have processed."""
+        return self.base / "data" / "state.json"
+
+    @property
+    def dead_letter(self) -> Path:
+        """Folder for events that failed after all retries."""
+        return self.base / "data" / "dead_letter"
+
+
+PREVIEW_WATERMARK = "PREVIEW — NOT VALID UNTIL APPROVED"
+
+
+def load_env_file(path: Path = BASE_DIR / ".env") -> None:
+    """Load KEY=VALUE lines from a .env file into os.environ.
+
+    Values already set in the real environment win, so a PowerShell
+    `$env:MOCK_REGISTRY_FAIL_TIMES=2` overrides the file.
+    """
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
 
 
 @dataclass(frozen=True)

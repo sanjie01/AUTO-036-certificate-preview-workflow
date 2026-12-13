@@ -13,6 +13,8 @@ from typing import Any, Callable
 from workflow.models import CertificateRequest, Course, Participant, ValidationResult
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# event_id becomes part of file names, so only safe characters are allowed.
+EVENT_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _MISSING = object()
 
 
@@ -29,7 +31,7 @@ class RequestValidator:
             return ValidationResult(errors=["payload: must be a JSON object"])
 
         errors: list[str] = []
-        event_id = self._string(payload, "event_id", errors)
+        event_id = self._event_id(payload, errors)
         submitted_at = self._datetime(payload, "submitted_at", errors)
         participant = self._participant(payload, errors)
         course = self._course(payload, errors)
@@ -52,6 +54,14 @@ class RequestValidator:
         return ValidationResult(request=request)
 
     # ---- nested sections -------------------------------------------------
+
+    def _event_id(self, payload: dict, errors: list[str]) -> str | None:
+        """Require a non-empty event_id made of safe file-name characters."""
+        value = self._string(payload, "event_id", errors)
+        if value is not None and not EVENT_ID_PATTERN.match(value):
+            errors.append("event_id: use only letters, digits, '.', '_' or '-' (max 64 characters)")
+            return None
+        return value
 
     def _participant(self, payload: dict, errors: list[str]) -> Participant | None:
         """Validate the `participant` object."""

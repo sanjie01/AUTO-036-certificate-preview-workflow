@@ -5,7 +5,7 @@ fails loudly, and no step can accidentally modify data another step relies on.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from enum import Enum
 
@@ -13,6 +13,7 @@ from enum import Enum
 class Status(str, Enum):
     """Every status an event can have in the state store."""
 
+    RECEIVED = "RECEIVED"  # claimed in the state store, still being processed
     INVALID = "INVALID"
     NOT_ELIGIBLE = "NOT_ELIGIBLE"
     FAILED = "FAILED"
@@ -90,3 +91,22 @@ class EligibilityResult:
     def status(self) -> Status:
         """Status the pipeline should move to next (NOT_ELIGIBLE or PENDING_APPROVAL)."""
         return Status.PENDING_APPROVAL if self.eligible else Status.NOT_ELIGIBLE
+
+
+@dataclass(frozen=True)
+class WorkflowResult:
+    """What a trigger or approval action returns to its caller (CLI or webhook)."""
+
+    event_id: str | None
+    status: Status
+    message: str
+    certificate_id: str | None = None
+    preview_path: str | None = None
+    details: list[str] = field(default_factory=list)
+    duplicate: bool = False
+
+    def to_dict(self) -> dict:
+        """Plain dict for printing as JSON."""
+        data = asdict(self)
+        data["status"] = self.status.value
+        return data
