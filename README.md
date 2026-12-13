@@ -30,6 +30,8 @@ Implementation notes (approach, tools, design decisions): [docs/implementation_n
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sanjie01/AUTO-036-certificate-preview-workflow?quickstart=1)
 
+**Live prototype link:** <https://codespaces.new/sanjie01/AUTO-036-certificate-preview-workflow?quickstart=1>
+
 You can run the prototype in your browser with nothing to install. You need a GitHub account, and the
 Codespace uses that account's free monthly Codespaces hours.
 
