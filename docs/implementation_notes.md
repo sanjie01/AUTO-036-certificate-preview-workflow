@@ -190,7 +190,7 @@ Reason: Each log entry must have the same six fields. A small class makes this e
 Reason: The reviewer can approve again. The second approval tries the delivery again. A `SENT` event never gets a second delivery.
 
 **D21. The command-line tools write the step log to stderr and the result to stdout.**
-The exit code of `workflow.run` is 0 for a processed event. It is 1 for `INVALID` or `FAILED`. It is 2 if the file cannot be read.
+The exit code of `workflow.run` is 0 for a processed event. It is 1 for `INVALID` or `FAILED`. It is 2 if the tool cannot start. For example, the file cannot be read or a setting is not correct.
 Reason: A script can read the result and the exit code. A person can read the step log.
 
 **D22. The redactor uses these rules:**
@@ -230,7 +230,7 @@ venv\Scripts\activate
 pytest -v
 ```
 
-Final result: 62 tests pass (40 unit tests and 22 acceptance tests). The tests use temporary folders. They do not wait for retry delays.
+Final result: 82 tests pass (40 unit tests, 22 acceptance tests and 20 regression tests). The tests use temporary folders. They do not wait for retry delays.
 
 | Test file | What it checks |
 |---|---|
@@ -239,6 +239,7 @@ Final result: 62 tests pass (40 unit tests and 22 acceptance tests). The tests u
 | `tests/test_infra.py` | The redaction rules. The log has no raw email or secret. The state store stops duplicates. |
 | `tests/test_retry_and_mocks.py` | The retry waits. The maximum number of attempts. The mock connectors. |
 | `tests/test_acceptance.py` | The five acceptance checks. The log has no email or secret. |
+| `tests/test_regressions.py` | The five bugs that manual tests found. Refer to section 7.1. |
 
 Manual runs: all event files, the approval tool and the webhook give the expected status. The log has no raw email address.
 
@@ -255,6 +256,31 @@ Acceptance checks:
 | 3 | Simulated failure is logged and retried | The registry fails 3 times. The log shows attempts 1, 2 and 3. The event goes to `data/dead_letter/`. | `ENRICH / ATTEMPT_FAILED`, `ENRICH / FAILED` | Pass |
 | 4 | No real external action occurs | The full flow runs with the network blocked. The delivery writes files only. | `DELIVER / SENT` ("no network") | Pass |
 | 5 | Duplicate events are handled as documented | A second send of `valid.json` is not processed. A second approval does not send again. | `DEDUPE / DUPLICATE_IGNORED` | Pass |
+
+### 7.1 Bugs found by exploratory tests
+
+After the automated tests passed, we did manual exploratory tests. These tests use incorrect input and incorrect use on purpose. They found five bugs.
+
+For each bug, we did these steps:
+1. Write a test that shows the bug. Make sure that the test fails.
+2. Correct the code.
+3. Make sure that the new test and all other tests pass.
+
+| Bug | Problem | Correction |
+|---|---|---|
+| B1 | A damaged `data/state.json` stopped the tool with a Python error. | The state store gives a clear error. The pipeline sets the event to `FAILED` and saves it in the dead-letter folder. The webhook gives HTTP 503. |
+| B2 | An incorrect `RETRY_MAX_ATTEMPTS` or `RETRY_BASE_DELAY` stopped the tool with a Python error. | The configuration check gives a clear message. The tool stops with exit code 2. |
+| B3 | An incorrect `MOCK_REGISTRY_FAIL_TIMES` stopped the tool with a Python error. | Same correction as B2. |
+| B4 | The tool rejected a JSON file that starts with a UTF-8 byte order mark (BOM). Some Windows tools add this mark. | The pipeline removes the mark before it reads the JSON. |
+| B5 | The webhook sent HTML for HTTP errors (404, 405, 413). The log did not record a 413 error. | The webhook sends JSON for all HTTP errors. The log records each error as `TRIGGER / REJECTED`. |
+
+**D27. The tool does not reset a damaged state file automatically.**
+The tool stops the event and shows where the file is.
+Reason: An empty state store does not know which certificates it sent. Then a duplicate event can cause a second delivery. A person must repair or restore the file.
+
+**D28. The tool checks all settings when it starts.**
+If a setting is not correct, the tool stops before it processes an event.
+Reason: An event must not stop at the middle of the pipeline because of a setting.
 
 ## 8. Limits
 

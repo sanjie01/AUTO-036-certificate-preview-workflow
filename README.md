@@ -60,7 +60,8 @@ The step log is printed to stderr and the result to stdout as JSON:
   "preview_path": "output/previews/evt-001.html", "duplicate": false, ... }
 ```
 Open `output/previews/evt-001.html` in a browser to see the watermarked preview.
-Exit code: `0` processed, `1` INVALID or FAILED, `2` file not readable.
+Exit code: `0` processed, `1` INVALID or FAILED, `2` could not start (file not readable or invalid
+configuration, e.g. `RETRY_MAX_ATTEMPTS=abc`). A file saved with a UTF-8 BOM (Windows tools) is accepted.
 
 ### 2. Webhook trigger
 ```powershell
@@ -79,6 +80,7 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5000/webhook/certificate-re
 | `INVALID` | 400 |
 | `FAILED` (retries exhausted) | 503 |
 | `NOT_ELIGIBLE`, or any duplicate | 200 |
+| Wrong path / wrong method / body over 64 KB | 404 / 405 / 413, as JSON, logged as `TRIGGER / REJECTED` |
 
 ### 3. Human approval
 ```powershell
@@ -106,7 +108,8 @@ three folders to start fresh.
 ```powershell
 pytest -v
 ```
-62 tests: 40 unit tests and 22 acceptance tests. Tests use temporary folders and no retry delay.
+82 tests: 40 unit tests, 22 acceptance tests and 20 regression tests (`tests/test_regressions.py`,
+one group per bug found by manual exploratory testing). Tests use temporary folders and no retry delay.
 
 ## Acceptance checks
 

@@ -12,6 +12,7 @@ __pycache__/
 **/output/
 **/data/state.json
 **/data/dead_letter/
+**/my_events/
 
 # Editor
 .vscode/

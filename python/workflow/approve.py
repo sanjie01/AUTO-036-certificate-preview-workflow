@@ -12,7 +12,8 @@ import json
 import sys
 
 from workflow.approval import ApprovalError, ApprovalService
-from workflow.config import load_env_file
+from workflow.config import ConfigError, load_env_file
+from workflow.infra.state import StateStoreError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -50,16 +51,20 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("use --list, or give an event_id with --approve or --reject")
 
     load_env_file()
-    service = ApprovalService.from_settings()
-    if args.list:
-        print_pending(service)
-        return 0
     try:
+        service = ApprovalService.from_settings()
+    except ConfigError as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        return 2
+    try:
+        if args.list:
+            print_pending(service)
+            return 0
         if args.approve:
             result = service.approve(args.event_id, args.reviewer)
         else:
             result = service.reject(args.event_id, args.reviewer, args.reason)
-    except ApprovalError as exc:
+    except (ApprovalError, StateStoreError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(json.dumps(result.to_dict(), indent=2))

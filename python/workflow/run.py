@@ -4,7 +4,8 @@ Usage (from the python/ folder):
     python -m workflow.run test_events/valid.json
 
 The step-by-step log is printed to stderr; the final result is printed to
-stdout as JSON. Exit code: 0 = handled, 1 = INVALID or FAILED, 2 = file error.
+stdout as JSON. Exit code: 0 = handled, 1 = INVALID or FAILED,
+2 = could not start (file not readable or invalid configuration).
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ import json
 import sys
 from pathlib import Path
 
-from workflow.config import load_env_file
+from workflow.config import ConfigError, load_env_file
 from workflow.models import Status
 from workflow.pipeline import CertificatePipeline
 
@@ -31,7 +32,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: cannot read {args.event_file}: {exc.strerror}", file=sys.stderr)
         return 2
 
-    result = CertificatePipeline.from_settings().process_json(raw, source=f"file {args.event_file.name}")
+    try:
+        pipeline = CertificatePipeline.from_settings()
+    except ConfigError as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        return 2
+    result = pipeline.process_json(raw, source=f"file {args.event_file.name}")
     print(json.dumps(result.to_dict(), indent=2))
     return 1 if result.status in (Status.INVALID, Status.FAILED) else 0
 

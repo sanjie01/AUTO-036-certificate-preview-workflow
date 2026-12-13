@@ -17,7 +17,7 @@ from mocks.registry import MockParticipantRegistry
 from workflow.config import PREVIEW_WATERMARK, Settings
 from workflow.infra.clock import utc_now_iso
 from workflow.infra.logger import WorkflowLogger
-from workflow.infra.state import StateStore
+from workflow.infra.state import StateStore, StateStoreError
 from workflow.models import CertificateRequest, Status, WorkflowResult
 from workflow.services.eligibility import EligibilityChecker
 from workflow.services.retry import RetryExhaustedError, RetryPolicy
@@ -71,10 +71,19 @@ class CertificatePipeline:
             retry=RetryPolicy(settings.retry, logger, retry_on=(MockServiceError,)),
         )
 
+    @property
+    def logger(self) -> WorkflowLogger:
+        """The workflow logger (the webhook uses it to log HTTP-level rejections)."""
+        return self._logger
+
     # ---- entry points ------------------------------------------------------
 
     def process_json(self, raw: str, source: str) -> WorkflowResult:
-        """Decode raw JSON text, then process it. Bad JSON is rejected, not raised."""
+        """Decode raw JSON text, then process it. Bad JSON is rejected, not raised.
+
+        A leading UTF-8 byte order mark (added by some Windows tools) is removed first.
+        """
+        raw = raw.removeprefix("﻿")
         try:
             payload = json.loads(raw)
         except json.JSONDecodeError as exc:
@@ -99,7 +108,10 @@ class CertificatePipeline:
         assert request is not None
         self._logger.log(request.event_id, "VALIDATE", "VALID", "all fields passed validation")
 
-        claimed, record = self._state.claim(request.event_id)
+        try:
+            claimed, record = self._state.claim(request.event_id)
+        except StateStoreError as exc:
+            return self._fail(request, payload, "DEDUPE", str(exc))
         if not claimed:
             self._logger.log(request.event_id, "DEDUPE", "DUPLICATE_IGNORED",
                              f"event_id already seen; current status {record['status']}; not reprocessed")
@@ -152,7 +164,10 @@ class CertificatePipeline:
             json.dumps({"event_id": eid, "failed_at": utc_now_iso(), "step": step,
                         "error": error, "payload": payload}, indent=2, default=str),
         )
-        self._state.update(eid, Status.FAILED, error=error, dead_letter_path=dead_letter)
+        try:
+            self._state.update(eid, Status.FAILED, error=error, dead_letter_path=dead_letter)
+        except (StateStoreError, KeyError):
+            pass  # state unreadable or event never claimed: the dead-letter file still keeps it
         self._logger.log(eid, step, Status.FAILED, f"{error}; saved to {dead_letter}")
         return WorkflowResult(eid, Status.FAILED, "processing failed; event saved to dead-letter",
                               details=[error])

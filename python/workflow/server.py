@@ -9,9 +9,12 @@ Approval is not exposed over HTTP; use `python -m workflow.approve`.
 """
 from __future__ import annotations
 
-from flask import Flask, jsonify, request
+import sys
 
-from workflow.config import load_env_file
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
+
+from workflow.config import ConfigError, load_env_file
 from workflow.models import Status
 from workflow.pipeline import CertificatePipeline
 
@@ -40,13 +43,32 @@ def create_app(pipeline: CertificatePipeline | None = None) -> Flask:
         code = 200 if result.duplicate else HTTP_STATUS.get(result.status, 200)
         return jsonify(result.to_dict()), code
 
+    @app.errorhandler(HTTPException)
+    def http_error(exc: HTTPException):  # type: ignore[no-untyped-def]
+        """404 / 405 / 413 ...: answer in JSON (not Flask's HTML page) and log the rejection."""
+        app.extensions["pipeline"].logger.log(
+            None, "TRIGGER", "REJECTED", f"HTTP {exc.code} {exc.name}: {request.method} {request.path}")
+        return jsonify({"status": "REJECTED", "http_status": exc.code, "message": exc.description}), exc.code
+
+    @app.errorhandler(Exception)
+    def unexpected_error(exc: Exception):  # type: ignore[no-untyped-def]
+        """Any other crash: JSON 500 and a log entry, never an HTML stack page."""
+        app.extensions["pipeline"].logger.log(
+            None, "TRIGGER", "ERROR", f"unexpected error: {type(exc).__name__}: {exc}")
+        return jsonify({"status": "ERROR", "http_status": 500, "message": "internal error; see log"}), 500
+
     return app
 
 
 def main() -> None:
     """Start the local development server."""
     load_env_file()
-    create_app().run(host=HOST, port=PORT, debug=False)
+    try:
+        app = create_app()
+    except ConfigError as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        sys.exit(2)
+    app.run(host=HOST, port=PORT, debug=False)
 
 
 if __name__ == "__main__":

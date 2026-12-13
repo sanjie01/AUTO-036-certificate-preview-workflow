@@ -5,12 +5,45 @@ Retry timings can be overridden with environment variables so tests run fast.
 """
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
 # python/ folder: everything (logs, output, data) is created relative to it.
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
+
+
+class ConfigError(Exception):
+    """A setting from .env or the environment has an invalid value."""
+
+
+def env_int(name: str, default: int, minimum: int) -> int:
+    """Read a whole-number setting; raise ConfigError with a clear message if it is bad."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        value = minimum - 1  # forces the error below
+    if value < minimum:
+        raise ConfigError(f"{name} must be a whole number >= {minimum} (got {raw!r})")
+    return value
+
+
+def env_float(name: str, default: float, minimum: float) -> float:
+    """Read a number setting; raise ConfigError with a clear message if it is bad."""
+    raw = os.getenv(name, "").strip()
+    if not raw:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value < minimum:
+        raise ConfigError(f"{name} must be a number >= {minimum:g} (got {raw!r})")
+    return value
 
 
 @dataclass(frozen=True)
@@ -30,12 +63,19 @@ class RetrySettings:
     max_attempts: int = 3
     base_delay_seconds: float = 0.5
 
+    def __post_init__(self) -> None:
+        """Reject values that would make retries unbounded or meaningless."""
+        if self.max_attempts < 1:
+            raise ConfigError(f"RETRY_MAX_ATTEMPTS must be at least 1 (got {self.max_attempts})")
+        if not math.isfinite(self.base_delay_seconds) or self.base_delay_seconds < 0:
+            raise ConfigError(f"RETRY_BASE_DELAY must be >= 0 (got {self.base_delay_seconds})")
+
     @classmethod
     def from_env(cls) -> RetrySettings:
         """Read RETRY_MAX_ATTEMPTS / RETRY_BASE_DELAY from the environment, if set."""
         return cls(
-            max_attempts=int(os.getenv("RETRY_MAX_ATTEMPTS", cls.max_attempts)),
-            base_delay_seconds=float(os.getenv("RETRY_BASE_DELAY", cls.base_delay_seconds)),
+            max_attempts=env_int("RETRY_MAX_ATTEMPTS", cls.max_attempts, minimum=1),
+            base_delay_seconds=env_float("RETRY_BASE_DELAY", cls.base_delay_seconds, minimum=0),
         )
 
 

@@ -5,9 +5,8 @@ MockServiceError. This is how the retry behaviour is demonstrated.
 """
 from __future__ import annotations
 
-import os
-
 from mocks.errors import MockServiceError
+from workflow.config import env_int
 from workflow.models import RegistryRecord
 
 # participant_id -> status. All data is fictional.
@@ -27,7 +26,7 @@ class MockParticipantRegistry:
         """`fail_times` defaults to the MOCK_REGISTRY_FAIL_TIMES environment variable."""
         self._records = dict(DEFAULT_RECORDS if records is None else records)
         if fail_times is None:
-            fail_times = int(os.getenv("MOCK_REGISTRY_FAIL_TIMES", "0"))
+            fail_times = env_int("MOCK_REGISTRY_FAIL_TIMES", 0, minimum=0)
         self._fail_remaining = fail_times
         self.calls = 0
 

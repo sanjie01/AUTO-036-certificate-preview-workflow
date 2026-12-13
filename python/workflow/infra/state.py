@@ -19,6 +19,10 @@ from workflow.models import Status
 REPROCESSABLE = {Status.FAILED.value}
 
 
+class StateStoreError(Exception):
+    """The state file cannot be read. Processing stops so duplicate protection is not lost."""
+
+
 class StateStore:
     """JSON-file store keyed by event_id."""
 
@@ -81,9 +85,21 @@ class StateStore:
     # ---- file access (call only while holding the lock) -------------------
 
     def _read(self) -> dict[str, dict[str, Any]]:
+        """Load the file. A broken file raises StateStoreError and is never reset automatically:
+        an empty store would forget sent events and could deliver a certificate twice."""
         if not self._path.exists():
             return {}
-        return json.loads(self._path.read_text(encoding="utf-8"))
+        name = f"{self._path.parent.name}/{self._path.name}"
+        try:
+            data = json.loads(self._path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise StateStoreError(
+                f"{name} is corrupt ({exc}); fix or restore it. It is not reset automatically, "
+                "because that would remove duplicate protection"
+            ) from exc
+        if not isinstance(data, dict):
+            raise StateStoreError(f"{name} must contain a JSON object; fix or restore it")
+        return data
 
     def _write(self, data: dict[str, dict[str, Any]]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
