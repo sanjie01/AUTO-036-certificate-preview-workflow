@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Certificate $certificate_id</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; margin: 0; padding: 40px; }
+  .certificate { position: relative; max-width: 800px; margin: 0 auto; padding: 60px; background: #fff;
+                 border: 12px double #1f3a5f; text-align: center; overflow: hidden; }
+  .watermark { position: absolute; top: 45%; left: -10%; width: 120%; transform: rotate(-20deg);
+               font: bold 34px Arial, sans-serif; color: rgba(200, 30, 30, 0.22); letter-spacing: 2px;
+               pointer-events: none; }
+  .watermark:empty { display: none; }
+  h1 { color: #1f3a5f; font-size: 38px; margin: 0 0 8px; letter-spacing: 3px; }
+  .subtitle { color: #666; margin-bottom: 36px; }
+  .name { font-size: 32px; border-bottom: 1px solid #999; display: inline-block; padding: 0 30px 6px; }
+  .course { font-size: 22px; font-style: italic; margin: 10px 0 30px; }
+  .meta { display: flex; justify-content: space-between; color: #444; font-size: 14px; margin-top: 40px; }
+</style>
+</head>
+<body>
+  <div class="certificate">
+    <div class="watermark">$watermark</div>
+    <h1>CERTIFICATE OF COMPLETION</h1>
+    <div class="subtitle">This certifies that</div>
+    <div class="name">$participant_name</div>
+    <p>has successfully completed the course</p>
+    <div class="course">$course_title ($course_id)</div>
+    <p>with a final score of <strong>$score</strong></p>
+    <div class="meta">
+      <span>Completed: $completion_date</span>
+      <span>Certificate ID: $certificate_id</span>
+    </div>
+  </div>
+</body>
+</html>
