@@ -26,6 +26,37 @@ TRIGGER ─► VALIDATE ─► DEDUPE ─► ENRICH (mock registry, 3 attempts) 
 
 Implementation notes (approach, tools, design decisions): [docs/implementation_notes.md](docs/implementation_notes.md)
 
+## Live prototype (GitHub Codespaces)
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sanjie01/AUTO-036-certificate-preview-workflow?quickstart=1)
+
+You can run the prototype in your browser with nothing to install. You need a GitHub account, and the
+Codespace uses that account's free monthly Codespaces hours.
+
+1. Click the badge, then **Create codespace**. The first start takes about 1–2 minutes, while it
+   installs Flask and pytest.
+2. In the terminal at the bottom, run the guided tour:
+   ```bash
+   cd python
+   bash demo.sh                  # pauses after each step; press Enter to continue
+   DEMO_NO_PAUSE=1 bash demo.sh  # or run every step without pausing
+   ```
+   The tour runs each acceptance check in order: valid event → approval → invalid event → not eligible
+   → registry outage and recovery → duplicates → outbox contents → the full test suite (82 tests).
+3. To view a certificate, find `python/output/previews/evt-001.html` (watermarked preview) or
+   `python/output/outbox/evt-001.html` (approved final) in the Explorer, then right-click it and choose
+   **Show Preview**.
+4. Optional: try the webhook. Run `python -m workflow.server` in one terminal. In a second terminal, run:
+   ```bash
+   cd python
+   curl -s -X POST http://127.0.0.1:5000/webhook/certificate-request \
+        -H "Content-Type: application/json" -d @test_events/valid.json
+   ```
+
+The Codespace is a private Linux machine for the person who opens it. The webhook still binds to
+`127.0.0.1`, and port 5000 stays private. The run makes no real external calls (no email, no outside API).
+The other commands in this README also work in the Codespace. Use the bash forms, not PowerShell.
+
 ## Setup
 
 Requires Python 3.11+. All commands run from the `python/` folder.

@@ -282,6 +282,14 @@ Reason: An empty state store does not know which certificates it sent. Then a du
 If a setting is not correct, the tool stops before it processes an event.
 Reason: An event must not stop at the middle of the pipeline because of a setting.
 
+**D29. The live prototype runs in GitHub Codespaces.**
+The repository has a dev container file in `.devcontainer/`. The file installs Python 3.12, Flask and pytest.
+The script `python/demo.sh` runs each acceptance check in sequence.
+Reason: The assessor can operate the prototype in a browser and does not install software.
+The prototype does not need a public web server, so all actions stay mock actions.
+The webhook stays on `127.0.0.1`. The forwarded port is private to the user of the Codespace.
+Limit: The assessor must have a GitHub account. The Codespace uses the free hours of that account.
+
 ## 8. Limits
 
 - The state store lock works in one process only. Do not run the file trigger and the webhook at the same time on the same event.
