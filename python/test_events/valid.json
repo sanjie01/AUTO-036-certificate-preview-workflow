@@ -1,0 +1,17 @@
+{
+  "event_id": "evt-001",
+  "submitted_at": "2026-12-10T09:00:00Z",
+  "participant": {
+    "id": "P-1001",
+    "full_name": "Ana Reyes",
+    "email": "ana.reyes@example.com"
+  },
+  "course": {
+    "id": "C-AI-101",
+    "title": "Intro to AI Automation",
+    "completion_date": "2026-12-01"
+  },
+  "score": 86,
+  "attendance_pct": 92,
+  "assessments_passed": true
+}

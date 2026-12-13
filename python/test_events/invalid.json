@@ -1,0 +1,16 @@
+{
+  "event_id": "evt-002",
+  "submitted_at": "2026-12-10T09:05:00Z",
+  "participant": {
+    "id": "P-1002",
+    "full_name": "Ben Cruz",
+    "email": "ben.cruz-at-example.com"
+  },
+  "course": {
+    "id": "C-AI-101",
+    "completion_date": "2026-12-01"
+  },
+  "score": 150,
+  "attendance_pct": 90,
+  "assessments_passed": true
+}

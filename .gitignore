@@ -8,10 +8,10 @@ __pycache__/
 .env
 
 # Runtime artifacts
-logs/*.log
-output/
-data/state.json
-data/dead_letter/
+**/logs/*.log
+**/output/
+**/data/state.json
+**/data/dead_letter/
 
 # Editor
 .vscode/

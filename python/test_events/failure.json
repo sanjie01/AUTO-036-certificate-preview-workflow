@@ -1,0 +1,17 @@
+{
+  "event_id": "evt-004",
+  "submitted_at": "2026-12-10T09:15:00Z",
+  "participant": {
+    "id": "P-1004",
+    "full_name": "Diego Lim",
+    "email": "diego.lim@example.com"
+  },
+  "course": {
+    "id": "C-AI-101",
+    "title": "Intro to AI Automation",
+    "completion_date": "2026-12-02"
+  },
+  "score": 78,
+  "attendance_pct": 85,
+  "assessments_passed": true
+}
